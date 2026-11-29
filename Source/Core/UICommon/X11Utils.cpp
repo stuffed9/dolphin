@@ -3,21 +3,16 @@
 
 #include "UICommon/X11Utils.h"
 
-#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <spawn.h>
 #include <string>
-#include <sys/wait.h>
-#include <unistd.h>
 
 #include <fmt/format.h>
 
+#include "Common/Contains.h"
 #include "Common/Logging/Log.h"
-#include "Common/StringUtil.h"
 #include "Core/Config/MainSettings.h"
-#include "Core/Core.h"
 
 extern char** environ;
 
@@ -106,11 +101,11 @@ void XRRConfiguration::Update()
   }
   fullMode = 0;
 
-  // Get the resolution setings for fullscreen mode
+  // Get the resolution settings for fullscreen mode
   unsigned int fullWidth, fullHeight;
   char* output_name = nullptr;
   char auxFlag = '\0';
-  if (fullscreen_display_res.find(':') == std::string::npos)
+  if (!fullscreen_display_res.contains(':'))
   {
     fullWidth = fb_width;
     fullHeight = fb_height;
@@ -244,7 +239,7 @@ void XRRConfiguration::AddResolutions(std::vector<std::string>& resos)
                                        std::string(screenResources->modes[k].name) +
                                        (interlaced ? "i" : "");
             // Only add unique resolutions
-            if (std::find(resos.begin(), resos.end(), strRes) == resos.end())
+            if (!Common::Contains(resos, strRes))
             {
               resos.push_back(strRes);
             }

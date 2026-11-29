@@ -21,7 +21,7 @@ namespace API
 {
 
 BaseManip::BaseManip(std::string manip_name, API::EventHub& event_hub,
-          const std::vector<ControllerEmu::EmulatedController*> controllers)
+          const std::vector<ControllerEmu::ControlGroupContainer*> controllers)
     : m_manip_name(manip_name), m_event_hub(event_hub), m_controllers(controllers)
 {
   m_frame_advanced_listener = m_event_hub.ListenEvent<API::Events::FrameAdvance>(
@@ -96,7 +96,7 @@ BaseManip& GetGCManip()
 {
   const InputConfig* controller_config = Pad::GetConfig();
   const int num_controllers = controller_config->GetControllerCount();
-  std::vector<ControllerEmu::EmulatedController*> controllers;
+  std::vector<ControllerEmu::ControlGroupContainer*> controllers;
   for (int i = 0; i < num_controllers; i++)
   {
     controllers.push_back(controller_config->GetController(i));
@@ -110,7 +110,7 @@ BaseManip& GetWiiManip()
 {
   const InputConfig* controller_config = Wiimote::GetConfig();
   const int num_controllers = controller_config->GetControllerCount();
-  std::vector<ControllerEmu::EmulatedController*> controllers;
+  std::vector<ControllerEmu::ControlGroupContainer*> controllers;
   for (int i = 0; i < num_controllers; i++)
   {
     controllers.push_back(controller_config->GetController(i));
@@ -124,14 +124,14 @@ BaseManip& GetWiiClassicManip()
 {
   const InputConfig* controller_config = Wiimote::GetConfig();
   const int num_controllers = controller_config->GetControllerCount();
-  std::vector<ControllerEmu::EmulatedController*> controllers;
+  std::vector<ControllerEmu::ControlGroupContainer*> controllers;
   for (int i = 0; i < num_controllers; i++)
   {
     const auto* wiimote = static_cast<WiimoteEmu::Wiimote*>(controller_config->GetController(i));
     const auto* attachments_group = static_cast<ControllerEmu::Attachments*>(
         wiimote->GetWiimoteGroup(WiimoteEmu::WiimoteGroup::Attachments));
     const auto& attachments = attachments_group->GetAttachmentList();
-    ControllerEmu::EmulatedController* classic_controller =
+    ControllerEmu::ControlGroupContainer* classic_controller =
         attachments[WiimoteEmu::ExtensionNumber::CLASSIC].get();
     controllers.push_back(classic_controller);
   }
@@ -144,14 +144,14 @@ BaseManip& GetWiiNunchukManip()
 {
   const InputConfig* controller_config = Wiimote::GetConfig();
   const int num_controllers = controller_config->GetControllerCount();
-  std::vector<ControllerEmu::EmulatedController*> controllers;
+  std::vector<ControllerEmu::ControlGroupContainer*> controllers;
   for (int i = 0; i < num_controllers; i++)
   {
     const auto* wiimote = static_cast<WiimoteEmu::Wiimote*>(controller_config->GetController(i));
     const auto* attachments_group = static_cast<ControllerEmu::Attachments*>(
         wiimote->GetWiimoteGroup(WiimoteEmu::WiimoteGroup::Attachments));
     const auto& attachments = attachments_group->GetAttachmentList();
-    ControllerEmu::EmulatedController* nunchuk_controller =
+    ControllerEmu::ControlGroupContainer* nunchuk_controller =
         attachments[WiimoteEmu::ExtensionNumber::NUNCHUK].get();
     controllers.push_back(nunchuk_controller);
   }
@@ -164,7 +164,7 @@ BaseManip& GetGBAManip()
 {
   const InputConfig* controller_config = Pad::GetGBAConfig();
   const int num_controllers = controller_config->GetControllerCount();
-  std::vector<ControllerEmu::EmulatedController*> controllers;
+  std::vector<ControllerEmu::ControlGroupContainer*> controllers;
   for (int i = 0; i < num_controllers; i++)
   {
     controllers.push_back(controller_config->GetController(i));

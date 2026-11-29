@@ -27,121 +27,121 @@ void RemoveMemcheck(u32 addr)
 u8 Read_U8(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_U8(guard, addr);
+  return PowerPC::MMU::HostRead<u8>(guard, addr);
 }
 
 u16 Read_U16(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_U16(guard, addr);
+  return PowerPC::MMU::HostRead<u16>(guard, addr);
 }
 
 u32 Read_U32(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_U32(guard, addr);
+  return PowerPC::MMU::HostRead<u32>(guard, addr);
 }
 
 u64 Read_U64(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_U64(guard, addr);
+  return PowerPC::MMU::HostRead<u64>(guard, addr);
 }
 
 s8 Read_S8(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_S8(guard, addr);
+  return PowerPC::MMU::HostRead<s8>(guard, addr);
 }
 
 s16 Read_S16(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_S16(guard, addr);
+  return PowerPC::MMU::HostRead<s16>(guard, addr);
 }
 
 s32 Read_S32(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_S32(guard, addr);
+  return PowerPC::MMU::HostRead<s32>(guard, addr);
 }
 
 s64 Read_S64(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_S64(guard, addr);
+  return PowerPC::MMU::HostRead<s64>(guard, addr);
 }
 
 float Read_F32(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_F32(guard, addr);
+  return PowerPC::MMU::HostRead<float>(guard, addr);
 }
 
 double Read_F64(u32 addr)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  return PowerPC::MMU::HostRead_F64(guard, addr);
+  return PowerPC::MMU::HostRead<double>(guard, addr);
 }
 
 void Write_U8(u32 addr, u8 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_U8(guard, val, addr);
+  PowerPC::MMU::HostWrite<u8>(guard, val, addr);
 }
 
 void Write_U16(u32 addr, u16 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_U16(guard, val, addr);
+  PowerPC::MMU::HostWrite<u16>(guard, val, addr);
 }
 
 void Write_U32(u32 addr, u32 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_U32(guard, val, addr);
+  PowerPC::MMU::HostWrite<u32>(guard, val, addr);
 }
 
 void Write_U64(u32 addr, u64 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_U64(guard, val, addr);
+  PowerPC::MMU::HostWrite<u64>(guard, val, addr);
 }
 
 void Write_S8(u32 addr, s8 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_S8(guard, val, addr);
+  PowerPC::MMU::HostWrite<s8>(guard, val, addr);
 }
 
 void Write_S16(u32 addr, s16 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_S16(guard, val, addr);
+  PowerPC::MMU::HostWrite<s16>(guard, val, addr);
 }
 
 void Write_S32(u32 addr, s32 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_S32(guard, val, addr);
+  PowerPC::MMU::HostWrite<s32>(guard, val, addr);
 }
 
 void Write_S64(u32 addr, s64 val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_S64(guard, val, addr);
+  PowerPC::MMU::HostWrite<s64>(guard, val, addr);
 }
 
 void Write_F32(u32 addr, float val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_F32(guard, val, addr);
+  PowerPC::MMU::HostWrite<float>(guard, val, addr);
 }
 
 void Write_F64(u32 addr, double val)
 {
   Core::CPUThreadGuard guard(Core::System::GetInstance());
-  PowerPC::MMU::HostWrite_F64(guard, val, addr);
+  PowerPC::MMU::HostWrite<double>(guard, val, addr);
 }
 
 }  // namespace API::Memory

@@ -105,7 +105,7 @@ private:
   Common::EventHook m_before_present_handle;
   Common::EventHook m_frame_end_handle;
 
-  bool m_last_frame_duplicate;
+  bool m_last_frame_duplicate = true;
 };
 
 extern std::unique_ptr<FrameDumper> g_frame_dumper;

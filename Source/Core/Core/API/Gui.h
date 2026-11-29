@@ -11,6 +11,12 @@
 
 #include "Common/CommonTypes.h"
 
+// windows.h defines DrawText as DrawTextA/DrawTextW. Core's precompiled header includes it but
+// the scripting library doesn't, which would mangle Gui::DrawText differently in each.
+#ifdef DrawText
+#undef DrawText
+#endif
+
 using Vec2f = ImVec2;
 
 namespace API

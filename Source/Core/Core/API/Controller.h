@@ -165,7 +165,7 @@ class BaseManip
 {
 public:
   BaseManip(std::string manip_name, API::EventHub& event_hub,
-            const std::vector<ControllerEmu::EmulatedController*> controllers);
+            const std::vector<ControllerEmu::ControlGroupContainer*> controllers);
   ~BaseManip();
   ControlState Get(int controller_id, const InputKey& input_key);
   void Set(int controller_id, InputKey input_key, ControlState state, ClearOn clear_on);
@@ -180,7 +180,7 @@ private:
   std::map<std::tuple<int, InputKey>, ControlState> m_last_seen_input;
   EventHub& m_event_hub;
   ListenerID<Events::FrameAdvance> m_frame_advanced_listener;
-  std::vector<ControllerEmu::EmulatedController*> m_controllers;
+  std::vector<ControllerEmu::ControlGroupContainer*> m_controllers;
 };
 
 // global instances
