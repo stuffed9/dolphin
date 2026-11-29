@@ -34,3 +34,19 @@ find_package(Python3 REQUIRED COMPONENTS Development)
 include_directories(${Python3_INCLUDE_DIRS})
 # TODO imgui shouldn't be here
 target_link_libraries(scripting PRIVATE ${Python3_LIBRARIES} imgui core)
+
+# On Windows, deploy the bundled embeddable Python next to the executables.
+# Every executable links scripting (through core), so they all depend on this.
+set(PYTHON_EMBED_DIR "${CMAKE_SOURCE_DIR}/Externals/python/x64/embed")
+if(WIN32 AND EXISTS "${PYTHON_EMBED_DIR}")
+  add_custom_target(python_embed
+    COMMAND "${CMAKE_COMMAND}"
+            "-DSRC=${PYTHON_EMBED_DIR}"
+            "-DDST=${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
+            "-DCONFIG=$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/CopyPythonEmbed.cmake"
+    COMMENT "Copying embedded Python"
+    VERBATIM
+  )
+  add_dependencies(scripting python_embed)
+endif()
