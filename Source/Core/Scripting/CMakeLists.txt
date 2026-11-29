@@ -30,6 +30,15 @@ add_library(scripting
   Python/Utils/object_wrapper.h
 )
 
+# On Windows, default to the bundled Python (Externals/python), which is what gets deployed next
+# to the executables and what PyScriptingBackend expects (python312.zip).
+# Passing -DPython3_INCLUDE_DIR/-DPython3_LIBRARY (or -DPython3_ROOT_DIR) still takes precedence.
+set(PYTHON_BUNDLED_DIR "${CMAKE_SOURCE_DIR}/Externals/python/x64")
+if(WIN32 AND NOT Python3_ROOT_DIR AND EXISTS "${PYTHON_BUNDLED_DIR}/libs/python312.lib")
+  set(Python3_INCLUDE_DIR "${PYTHON_BUNDLED_DIR}/include" CACHE PATH "Python 3 include directory")
+  set(Python3_LIBRARY "${PYTHON_BUNDLED_DIR}/libs/python312.lib" CACHE FILEPATH "Python 3 library")
+endif()
+
 find_package(Python3 REQUIRED COMPONENTS Development)
 include_directories(${Python3_INCLUDE_DIRS})
 # TODO imgui shouldn't be here
@@ -37,7 +46,7 @@ target_link_libraries(scripting PRIVATE ${Python3_LIBRARIES} imgui core)
 
 # On Windows, deploy the bundled embeddable Python next to the executables.
 # Every executable links scripting (through core), so they all depend on this.
-set(PYTHON_EMBED_DIR "${CMAKE_SOURCE_DIR}/Externals/python/x64/embed")
+set(PYTHON_EMBED_DIR "${PYTHON_BUNDLED_DIR}/embed")
 if(WIN32 AND EXISTS "${PYTHON_EMBED_DIR}")
   add_custom_target(python_embed
     COMMAND "${CMAKE_COMMAND}"
