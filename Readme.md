@@ -1,5 +1,15 @@
 # Python Scripting support for the Dolphin Emulator
 
+> [!NOTE]
+> **About this fork (branch `stuffed9`)**
+>
+> This is a fork of [Felk's scripting fork](https://github.com/Felk/dolphin), synced with upstream Dolphin release [2609b](https://github.com/dolphin-emu/dolphin/releases/tag/2609b).
+> The fork's scripting code was updated to build against it: memory access, the frame-drawn event, savestates to/from bytes and the controller API were ported to upstream's new internals.
+> Upstream removed the Visual Studio solution, so Windows builds use CMake; the bundled embeddable Python is now the default and gets deployed next to the executables.
+> It also adds `emulation.set_speed(speed)` and `emulation.get_speed()` for scripts (0 = unlimited, like holding the throttle hotkey), used by [mcp-dolphin](https://github.com/stuffed9/mcp-dolphin/tree/stuffed9).
+>
+> This fork was vibecoded just so I could use [mcp-dolphin (my fork)](https://github.com/stuffed9/mcp-dolphin) with a recent version of Dolphin.
+
 This is a fork of the [Dolphin GameCube and Wii Emulator](https://github.com/dolphin-emu/dolphin)
 with added support for **Python Scripting**.
 Check out the original repository for general information and build instructions.
