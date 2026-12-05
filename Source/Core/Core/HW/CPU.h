@@ -83,6 +83,10 @@ public:
   // WARNING: State::PowerDown will return false, not just State::Running.
   bool IsStepping() const;
 
+  // True while the CPU thread single-steps the instruction it resumes at, before it enters the
+  // run loop. Only read and written on the CPU thread.
+  bool IsResumeStepActive() const { return m_resume_step_active; }
+
   // Get current CPU Thread State
   State GetState() const;
 
@@ -151,6 +155,8 @@ private:
   bool m_state_paused_and_locked = false;
   bool m_state_system_request_stepping = false;
   bool m_state_cpu_step_instruction = false;
+  // CPU thread only, see IsResumeStepActive.
+  bool m_resume_step_active = false;
   Common::Event* m_state_cpu_step_instruction_sync = nullptr;
   std::queue<Common::MoveOnlyFunction<void()>> m_pending_jobs;
   Common::Event m_time_played_finish_sync;

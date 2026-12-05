@@ -637,7 +637,8 @@ bool MMU::Memcheck(u32 address, u64 var, bool write, size_t size)
   if (mc == snapshot->mem_checks.end())
     return false;
 
-  if (m_system.GetCPU().IsStepping() && !m_power_pc.AreSteppingMemchecksEnabled())
+  auto& cpu = m_system.GetCPU();
+  if ((cpu.IsStepping() || cpu.IsResumeStepActive()) && !m_power_pc.AreSteppingMemchecksEnabled())
   {
     // Disable when stepping so that resume works.
     return false;

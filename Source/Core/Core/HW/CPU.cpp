@@ -136,15 +136,18 @@ void CPUManager::Run()
       // work when the PC is at a breakpoint at the beginning of the block
       // Don't use PowerPCManager::CheckBreakPoints, otherwise you get double logging
       // If watchpoints are enabled, any instruction could be a breakpoint.
+      // Don't write m_state here: it needs the state lock, and a PauseAndLock or Break from
+      // another thread during the step must not be overwritten. Memchecks skip this step by
+      // checking m_resume_step_active.
       if (power_pc.GetBreakPoints().IsAddressBreakPoint(power_pc.GetPPCState().pc) ||
           power_pc.GetMemChecks().HasAny())
       {
-        m_state = State::Stepping;
+        m_resume_step_active = true;
         PowerPC::CoreMode old_mode = power_pc.GetMode();
         power_pc.SetMode(PowerPC::CoreMode::Interpreter);
         power_pc.SingleStep();
         power_pc.SetMode(old_mode);
-        m_state = State::Running;
+        m_resume_step_active = false;
       }
 
       // Enter a fast runloop
