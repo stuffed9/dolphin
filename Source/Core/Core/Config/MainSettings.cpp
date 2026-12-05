@@ -342,6 +342,9 @@ const Info<bool> MAIN_SHOW_FRAME_COUNT{{System::Main, "General", "ShowFrameCount
 const Info<std::string> MAIN_WIRELESS_MAC{{System::Main, "General", "WirelessMac"}, ""};
 const Info<std::string> MAIN_GDB_SOCKET{{System::Main, "General", "GDBSocket"}, ""};
 const Info<int> MAIN_GDB_PORT{{System::Main, "General", "GDBPort"}, -1};
+const Info<std::string> MAIN_DAP_SOCKET{{System::Main, "General", "DAPSocket"}, ""};
+const Info<int> MAIN_DAP_PORT{{System::Main, "General", "DAPPort"}, -1};
+const Info<bool> MAIN_DAP_STOP_ON_ENTRY{{System::Main, "General", "DAPStopOnEntry"}, true};
 const Info<int> MAIN_ISO_PATH_COUNT{{System::Main, "General", "ISOPaths"}, 0};
 const Info<std::string> MAIN_SKYLANDERS_PATH{{System::Main, "General", "SkylandersCollectionPath"},
                                              ""};
@@ -573,6 +576,12 @@ const Info<bool> MAIN_DEBUG_JIT_REGISTER_CACHE_OFF{{System::Main, "Debug", "JitR
                                                    false};
 const Info<bool> MAIN_DEBUG_JIT_ENABLE_PROFILING{{System::Main, "Debug", "JitEnableProfiling"},
                                                  false};
+const Info<std::string> MAIN_DEBUG_SYMBOL_MAP{{System::Main, "Debug", "SymbolMap"}, ""};
+const Info<std::string> MAIN_DEBUG_ELF_FILE{{System::Main, "Debug", "ELFFile"}, ""};
+const Info<bool> MAIN_DEBUG_REPLACE_DISC_EXECUTABLE{
+    {System::Main, "Debug", "ReplaceDiscExecutable"}, false};
+const Info<std::string> MAIN_DEBUG_ENTRYPOINTS{{System::Main, "Debug", "Entrypoints"}, ""};
+const Info<std::string> MAIN_DEBUG_SOURCE_PATHS{{System::Main, "Debug", "SourcePaths"}, ""};
 
 // Main.BluetoothPassthrough
 
@@ -715,6 +724,23 @@ const std::array<Info<std::string>, WIIMOTE_SPEAKER_COUNT> MAIN_WIIMOTE_AUDIO_OU
     Info<std::string>{{System::Main, "Core", "Wiimote2AudioOutputDevice"}, ""},
     Info<std::string>{{System::Main, "Core", "Wiimote3AudioOutputDevice"}, ""},
     Info<std::string>{{System::Main, "Core", "Wiimote4AudioOutputDevice"}, ""}};
+
+// Main.GBAAudioRouting
+
+const Info<bool> MAIN_GBA_AUDIO_ROUTING_ENABLED{{System::Main, "Core", "GBAAudioRoutingEnabled"},
+                                                false};
+const std::array<Info<bool>, GBA_SPEAKER_COUNT> MAIN_GBA_AUDIO_OUTPUT_ENABLED = {
+    Info<bool>{{System::Main, "Core", "GBA1AudioOutputEnabled"}, false},
+    Info<bool>{{System::Main, "Core", "GBA2AudioOutputEnabled"}, false},
+    Info<bool>{{System::Main, "Core", "GBA3AudioOutputEnabled"}, false},
+    Info<bool>{{System::Main, "Core", "GBA4AudioOutputEnabled"}, false},
+};
+const std::array<Info<std::string>, GBA_SPEAKER_COUNT> MAIN_GBA_AUDIO_OUTPUT_DEVICE = {
+    Info<std::string>{{System::Main, "Core", "GBA1AudioOutputDevice"}, ""},
+    Info<std::string>{{System::Main, "Core", "GBA2AudioOutputDevice"}, ""},
+    Info<std::string>{{System::Main, "Core", "GBA3AudioOutputDevice"}, ""},
+    Info<std::string>{{System::Main, "Core", "GBA4AudioOutputDevice"}, ""},
+};
 
 // The reason we need this function is because some memory card code
 // expects to get a non-NTSC-K region even if we're emulating an NTSC-K Wii.

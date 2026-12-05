@@ -1066,7 +1066,7 @@ void MemoryViewWidget::ToggleBreakpoint(u32 addr, bool row)
     for (int i = 0; i < breaks; i++)
     {
       u32 address = addr + length * i;
-      TMemCheck* check_ptr = memchecks.GetMemCheck(address, length);
+      const auto check_ptr = memchecks.GetMemCheck(address, length);
 
       if (check_ptr == nullptr && !overlap)
       {

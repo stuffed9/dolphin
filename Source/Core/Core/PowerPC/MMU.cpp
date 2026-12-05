@@ -45,6 +45,7 @@
 #include "Common/Logging/Log.h"
 
 #include "Core/Core.h"
+#include "Core/Debugger/ExecutionState.h"
 #include "Core/HW/CPU.h"
 #include "Core/HW/GPFifo.h"
 #include "Core/HW/MMIO.h"
@@ -315,8 +316,10 @@ T MMU::ReadFromHardware(u32 em_address)
     PanicAlertFmt("Unable to resolve read address {:x} PC {:x}", em_address, m_ppc_state.pc);
     if (m_system.IsPauseOnPanicMode())
     {
-      m_system.GetCPU().Break();
       m_ppc_state.Exceptions |= EXCEPTION_DSI | EXCEPTION_FAKE_MEMCHECK_HIT;
+      m_system.GetCPU().Break({.cause = Core::Debug::ExecutionStopCause::Exception,
+                               .pc = m_ppc_state.pc,
+                               .exceptions = m_ppc_state.Exceptions});
     }
   }
 
@@ -513,8 +516,10 @@ void MMU::WriteToHardware(u32 em_address, const u32 data, const u32 size)
   PanicAlertFmt("Unable to resolve write address {:x} PC {:x}", em_address, m_ppc_state.pc);
   if (m_system.IsPauseOnPanicMode())
   {
-    m_system.GetCPU().Break();
     m_ppc_state.Exceptions |= EXCEPTION_DSI | EXCEPTION_FAKE_MEMCHECK_HIT;
+    m_system.GetCPU().Break({.cause = Core::Debug::ExecutionStopCause::Exception,
+                             .pc = m_ppc_state.pc,
+                             .exceptions = m_ppc_state.Exceptions});
   }
 }
 // =====================
@@ -604,28 +609,55 @@ std::optional<ReadResult<u32>> MMU::HostTryReadInstruction(const Core::CPUThread
   return std::nullopt;
 }
 
-void MMU::Memcheck(u32 address, u64 var, bool write, size_t size)
+// DESNOTE(jbarber, 2026-07-22): Returns true when the access hits a
+// private freeze range AND this is a write — signals the caller (Write<T>)
+// to suppress the store entirely (skip WriteToHardware). Reads are never
+// suppressed; freeze memchecks on reads are a no-op (the frozen value
+// already persists in RAM because writes are suppressed). Non-freeze
+// memchecks follow the existing pause/log/DSI path and return false (the
+// write proceeds normally; the CPU may pause at the next instruction
+// boundary via EXCEPTION_FAKE_MEMCHECK_HIT, but the store itself is not
+// prevented — same behavior as before this change).
+bool MMU::Memcheck(u32 address, u64 var, bool write, size_t size)
 {
-  if (!m_power_pc.GetMemChecks().HasAny())
-    return;
+  const auto snapshot = m_power_pc.GetMemChecks().GetSnapshot();
+  if (write && snapshot->OverlapsPrivateFreeze(address, size))
+    return true;
 
-  TMemCheck* mc = m_power_pc.GetMemChecks().GetMemCheck(address, size);
-  if (mc == nullptr)
-    return;
+  if (!snapshot->breaking_enabled || snapshot->mem_checks.empty())
+    return false;
 
-  if (m_system.GetCPU().IsStepping())
+  const u32 end = size - 1 > std::numeric_limits<u32>::max() - address ?
+                      std::numeric_limits<u32>::max() :
+                      address + static_cast<u32>(size - 1);
+  const auto overlaps = [address, end](const TMemCheck& check) {
+    return check.end_address >= address && end >= check.start_address;
+  };
+  const auto mc = std::ranges::find_if(snapshot->mem_checks, overlaps);
+  if (mc == snapshot->mem_checks.end())
+    return false;
+
+  if (m_system.GetCPU().IsStepping() && !m_power_pc.AreSteppingMemchecksEnabled())
   {
     // Disable when stepping so that resume works.
-    return;
+    return false;
   }
-
-  mc->num_hits++;
 
   const bool pause = mc->Action(m_system, var, address, write, size, m_ppc_state.pc);
   if (!pause)
-    return;
+    return false;
 
-  m_system.GetCPU().Break();
+  if (m_system.GetCPU().IsStepping())
+    m_power_pc.NotifySteppingMemcheckHit();
+
+  m_system.GetCPU().Break({.cause = Core::Debug::ExecutionStopCause::DataBreakpoint,
+                           .pc = m_ppc_state.pc,
+                           .data_address = address,
+                           .data_size = static_cast<u32>(size),
+                           .watchpoint_start = mc->start_address,
+                           .watchpoint_end = mc->end_address,
+                           .data_access = write ? Core::Debug::DataAccessType::Write :
+                                                  Core::Debug::DataAccessType::Read});
 
   if (GDBStub::IsActive())
     GDBStub::TakeControl();
@@ -638,6 +670,7 @@ void MMU::Memcheck(u32 address, u64 var, bool write, size_t size)
   // It doesn't matter if ReadFromHardware triggers its own DSI because
   // we'll take it after resuming.
   m_ppc_state.Exceptions |= EXCEPTION_DSI | EXCEPTION_FAKE_MEMCHECK_HIT;
+  return false;
 }
 
 template <std::unsigned_integral T>
@@ -700,7 +733,8 @@ template std::optional<ReadResult<u64>> MMU::HostTryRead<u64>(const Core::CPUThr
 template <std::unsigned_integral T>
 void MMU::Write(const Common::MakeAtLeastU32<T> var, const u32 address)
 {
-  Memcheck(address, var, true, sizeof(T));
+  if (Memcheck(address, var, true, sizeof(T)))
+    return;  // write suppressed by freeze memcheck
   WriteToHardware<XCheckTLBFlag::Write>(address, var, sizeof(T));
 }
 template void MMU::Write<u8>(const u32 var, const u32 address);
@@ -709,7 +743,8 @@ template void MMU::Write<u32>(const u32 var, const u32 address);
 template <>
 void MMU::Write<u64>(const u64 var, const u32 address)
 {
-  Memcheck(address, var, true, 8);
+  if (Memcheck(address, var, true, 8))
+    return;  // write suppressed by freeze memcheck
   WriteToHardware<XCheckTLBFlag::Write>(address, static_cast<u32>(var >> 32), 4);
   WriteToHardware<XCheckTLBFlag::Write>(address + sizeof(u32), static_cast<u32>(var), 4);
 }
@@ -965,7 +1000,7 @@ void MMU::DMA_LCToMemory(const u32 mem_address, const u32 cache_address, const u
   // TODO: This is terribly slow.
   // TODO: Refactor.
   // Avatar: The Last Airbender (GC) uses this for videos.
-  if ((mem_address & 0x0F000000) == 0x08000000)
+  if ((mem_address & 0x1F000000) == 0x08000000)
   {
     for (u32 i = 0; i < 32 * num_blocks; i += 4)
     {
@@ -977,7 +1012,7 @@ void MMU::DMA_LCToMemory(const u32 mem_address, const u32 cache_address, const u
 
   // No known game uses this; here for completeness.
   // TODO: Refactor.
-  if ((mem_address & 0x0F000000) == 0x0C000000)
+  if ((mem_address & 0x1F000000) == 0x0C000000)
   {
     for (u32 i = 0; i < 32 * num_blocks; i += 4)
     {
@@ -995,7 +1030,7 @@ void MMU::DMA_MemoryToLC(const u32 cache_address, const u32 mem_address, const u
 {
   // No known game uses this; here for completeness.
   // TODO: Refactor.
-  if ((mem_address & 0x0F000000) == 0x08000000)
+  if ((mem_address & 0x1F000000) == 0x08000000)
   {
     for (u32 i = 0; i < 32 * num_blocks; i += 4)
     {
@@ -1007,7 +1042,7 @@ void MMU::DMA_MemoryToLC(const u32 cache_address, const u32 mem_address, const u
 
   // No known game uses this.
   // TODO: Refactor.
-  if ((mem_address & 0x0F000000) == 0x0C000000)
+  if ((mem_address & 0x1F000000) == 0x0C000000)
   {
     for (u32 i = 0; i < 32 * num_blocks; i += 4)
     {
@@ -1234,8 +1269,10 @@ void MMU::GenerateDSIException(u32 effective_address, bool write)
     }
     if (m_system.IsPauseOnPanicMode())
     {
-      m_system.GetCPU().Break();
       m_ppc_state.Exceptions |= EXCEPTION_DSI | EXCEPTION_FAKE_MEMCHECK_HIT;
+      m_system.GetCPU().Break({.cause = Core::Debug::ExecutionStopCause::Exception,
+                               .pc = m_ppc_state.pc,
+                               .exceptions = m_ppc_state.Exceptions});
     }
     return;
   }

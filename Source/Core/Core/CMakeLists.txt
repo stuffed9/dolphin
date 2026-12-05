@@ -71,6 +71,30 @@ add_library(core
   CoreTiming.h
   CPUThreadConfigCallback.cpp
   CPUThreadConfigCallback.h
+  Debugger/DAP/DAP.cpp
+  Debugger/DAP/DAP.h
+  Debugger/DAP/DapDebugController.cpp
+  Debugger/DAP/DapDebugController.h
+  Debugger/DAP/DapFraming.cpp
+  Debugger/DAP/DapFraming.h
+  Debugger/DAP/DapJson.cpp
+  Debugger/DAP/DapJson.h
+  Debugger/DAP/DapMemoryEngine.cpp
+  Debugger/DAP/DapMemoryEngine.h
+  Debugger/DAP/DapProtocol.cpp
+  Debugger/DAP/DapProtocol.h
+  Debugger/DAP/DapRealtimeWatch.cpp
+  Debugger/DAP/DapRealtimeWatch.h
+  Debugger/DAP/DapSession.cpp
+  Debugger/DAP/DapSession.h
+  Debugger/DAP/DapTransport.cpp
+  Debugger/DAP/DapTransport.h
+  Debugger/DWARF/DwarfImport.cpp
+  Debugger/DWARF/DwarfImport.h
+  Debugger/DWARF/DwarfReader.cpp
+  Debugger/DWARF/DwarfReader.h
+  Debugger/Entrypoints/EntrypointsImport.cpp
+  Debugger/Entrypoints/EntrypointsImport.h
   Debugger/BranchWatch.cpp
   Debugger/BranchWatch.h
   Debugger/CodeTrace.cpp
@@ -84,6 +108,14 @@ add_library(core
   Debugger/OSThread.h
   Debugger/PPCDebugInterface.cpp
   Debugger/PPCDebugInterface.h
+  Debugger/ExecutionState.cpp
+  Debugger/ExecutionState.h
+  Debugger/PPCStack.cpp
+  Debugger/PPCStack.h
+  Debugger/PPCStepping.cpp
+  Debugger/PPCStepping.h
+  Debugger/PPCVariables.cpp
+  Debugger/PPCVariables.h
   Debugger/RSO.cpp
   Debugger/RSO.h
   DolphinAnalytics.cpp

@@ -341,7 +341,8 @@ private:
   void GenerateDSIException(u32 effective_address, bool write);
   void GenerateISIException(u32 effective_address);
 
-  void Memcheck(u32 address, u64 var, bool write, size_t size);
+  // Returns true when a write overlaps a private freeze range, signaling callers to suppress it.
+  bool Memcheck(u32 address, u64 var, bool write, size_t size);
 
   void ClearPageTable();
   void ReloadPageTable();
