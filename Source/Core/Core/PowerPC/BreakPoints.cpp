@@ -105,7 +105,8 @@ std::shared_ptr<const TBreakPoint> BreakPoints::GetBreakpoint(u32 address) const
 
 std::shared_ptr<const TBreakPoint> BreakPoints::GetRegularBreakpoint(u32 address) const
 {
-  API::GetEventHub().EmitEvent(API::Events::CodeBreakpoint{address});
+  if (Core::IsCPUThread())
+    API::GetEventHub().EmitEvent(API::Events::CodeBreakpoint{address});
   const auto snapshot = GetSnapshot();
   const TBreakPoint* breakpoint = snapshot->GetRegularBreakpoint(address);
   if (!breakpoint)
@@ -1623,7 +1624,8 @@ bool TMemCheck::Action(Core::System& system, u64 value, u32 addr, bool write, si
   if (!is_enabled)
     return false;
 
-  API::GetEventHub().EmitEvent(API::Events::MemoryBreakpoint{write, addr, value});
+  if (Core::IsCPUThread())
+    API::GetEventHub().EmitEvent(API::Events::MemoryBreakpoint{write, addr, value});
 
   if (((write && is_break_on_write) || (!write && is_break_on_read)) &&
       EvaluateCondition(system, this->condition))
