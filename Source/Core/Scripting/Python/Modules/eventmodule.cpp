@@ -113,7 +113,8 @@ struct GenericEventModuleState
   }
 };
 using EventModuleState = GenericEventModuleState<
-  API::Events::FrameAdvance, API::Events::MemoryBreakpoint, API::Events::CodeBreakpoint, API::Events::FrameDrawn>;
+  API::Events::FrameAdvance, API::Events::MemoryBreakpoint, API::Events::CodeBreakpoint, API::Events::FrameDrawn,
+  API::Events::PausedTick>;
 
 // These template shenanigans are all required for PyEventFromMappingFunc
 // to be able to infer all of the mapping function signature's parts
@@ -283,12 +284,17 @@ static const std::tuple<u32, u32, PyObject*> PyFrameDrawn(const API::Events::Fra
   }
   return std::make_tuple(evt.width, evt.height, pybytes);
 }
+static const std::tuple<> PyPausedTick(const API::Events::PausedTick& evt)
+{
+  return std::make_tuple();
+}
 // EVENT DEFINITIONS
 // Creates a PyEvent class from the signature.
 using PyFrameAdvanceEvent = PyEventFromMappingFunc<PyFrameAdvance>;
 using PyMemoryBreakpointEvent = PyEventFromMappingFunc<PyMemoryBreakpoint>;
 using PyCodeBreakpointEvent = PyEventFromMappingFunc<PyCodeBreakpoint>;
 using PyFrameDrawnEvent = PyEventFromMappingFunc<PyFrameDrawn>;
+using PyPausedTickEvent = PyEventFromMappingFunc<PyPausedTick>;
 
 std::optional<CoroutineScheduler> GetCoroutineScheduler(std::string aeventname)
 {
@@ -300,6 +306,7 @@ std::optional<CoroutineScheduler> GetCoroutineScheduler(std::string aeventname)
       {"memorybreakpoint", PyMemoryBreakpointEvent::ScheduleCoroutine},
       {"codebreakpoint", PyCodeBreakpointEvent::ScheduleCoroutine},
       {"framedrawn", PyFrameDrawnEvent::ScheduleCoroutine},
+      {"pausedtick", PyPausedTickEvent::ScheduleCoroutine},
   };
   auto iter = lookup.find(aeventname);
   if (iter == lookup.end())
@@ -329,6 +336,9 @@ async def codebreakpoint():
 
 async def framedrawn():
     return (await _DolphinAsyncEvent("framedrawn"))
+
+async def pausedtick():
+    return (await _DolphinAsyncEvent("pausedtick"))
 )";
   Py::Object result = Py::LoadPyCodeIntoModule(module, pycode);
   if (result.IsNull())
@@ -356,6 +366,7 @@ PyMODINIT_FUNC PyInit_event()
       Py::MakeMethodDef<PyMemoryBreakpointEvent::AddCallback>("on_memorybreakpoint"),
       Py::MakeMethodDef<PyCodeBreakpointEvent::AddCallback>("on_codebreakpoint"),
       Py::MakeMethodDef<PyFrameDrawnEvent::AddCallback>("on_framedrawn"),
+      Py::MakeMethodDef<PyPausedTickEvent::AddCallback>("on_pausedtick"),
       Py::MakeMethodDef<Reset>("_dolphin_reset"),
 
       {nullptr, nullptr, 0, nullptr}  // Sentinel

@@ -99,3 +99,17 @@ async def framedrawn() -> tuple[int, int, bytes]:
     Awaitable event that completes once a frame is drawn.
     Note that this event may negatively impact performance a bit.
     """
+
+
+def on_pausedtick(callback: Callable[[], None] | None) -> None:
+    """
+    Registers a callback to be called about every 50 ms while the CPU is stopped
+    (paused, at a breakpoint or stepping), when no frames advance.
+    It is called on the CPU thread, like the other events.
+    """
+
+
+async def pausedtick() -> None:
+    """
+    Awaitable event that completes on the next tick while the CPU is stopped.
+    """

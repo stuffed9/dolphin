@@ -3,6 +3,7 @@
 
 #include "Core/HW/CPU.h"
 
+#include <chrono>
 #include <condition_variable>
 #include <mutex>
 #include <queue>
@@ -12,6 +13,7 @@
 #include "Common/Event.h"
 #include "Common/Thread.h"
 #include "Common/Timer.h"
+#include "Core/API/Events.h"
 #include "Core/CPUThreadConfigCallback.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/ConfigManager.h"
@@ -159,8 +161,9 @@ void CPUManager::Run()
       break;
 
     case State::Stepping:
+    {
       // Wait for step command.
-      m_state_cpu_cvar.wait(state_lock, [this, &state_lock, &gdb_step_sync_event] {
+      const auto step_or_resume = [this, &state_lock, &gdb_step_sync_event] {
         ExecutePendingJobs(state_lock);
         CPUThreadConfigCallback::CheckForConfigChanges();
         state_lock.unlock();
@@ -185,7 +188,27 @@ void CPUManager::Run()
         }
         state_lock.lock();
         return m_state_cpu_step_instruction || !IsStepping();
-      });
+      };
+      // Scripts get a PausedTick about every 50 ms while stopped, so that they can keep serving
+      // requests. Not while GDB has control: each evaluation of step_or_resume sends it a signal.
+      while (!GDBStub::IsActive() &&
+             !m_state_cpu_cvar.wait_for(state_lock, std::chrono::milliseconds(50), step_or_resume))
+      {
+        if (m_state_paused_and_locked ||
+            !API::GetEventHub().HasListeners<API::Events::PausedTick>())
+        {
+          continue;
+        }
+        // Like a frame in the run loop: PauseAndLock from other threads waits for the scripts.
+        m_state_cpu_thread_active = true;
+        state_lock.unlock();
+        API::GetEventHub().EmitEvent(API::Events::PausedTick{});
+        state_lock.lock();
+        m_state_cpu_thread_active = false;
+        m_state_cpu_idle_cvar.notify_all();
+      }
+      if (GDBStub::IsActive())
+        m_state_cpu_cvar.wait(state_lock, step_or_resume);
       if (!IsStepping())
       {
         // Signal event if the mode changes.
@@ -209,6 +232,7 @@ void CPUManager::Run()
       FlushStepSyncEventLocked();
       Host_UpdateDisasmDialog();
       break;
+    }
 
     case State::PowerDown:
       break;

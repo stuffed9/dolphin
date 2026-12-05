@@ -50,6 +50,11 @@ struct ClearInterrupt
 {
   u32 cause_mask;
 };
+// Emitted on the CPU thread about every 50 ms while the CPU is stopped (paused, at a breakpoint or
+// stepping), so that scripts can keep serving requests when no frames advance.
+struct PausedTick
+{
+};
 
 }  // namespace API::Events
 
@@ -181,7 +186,7 @@ private:
 
 // all existing events need to be listed here, otherwise there will be spooky templating errors
 using EventHub = GenericEventHub<Events::FrameAdvance, Events::FrameDrawn, Events::SetInterrupt, Events::ClearInterrupt,
-                                 Events::MemoryBreakpoint, Events::CodeBreakpoint>;
+                                 Events::MemoryBreakpoint, Events::CodeBreakpoint, Events::PausedTick>;
 
 // global event hub
 EventHub& GetEventHub();
