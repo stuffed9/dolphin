@@ -767,7 +767,7 @@ template <std::unsigned_integral T>
 T MMU::HostRead(const Core::CPUThreadGuard& guard, const u32 address)
 {
   auto& mmu = guard.GetSystem().GetMMU();
-  return mmu.ReadFromHardware<XCheckTLBFlag::NoException, T, TranslateCondition::Always>(address);
+  return mmu.ReadFromHardware<XCheckTLBFlag::NoException, T>(address);
 }
 template u8 MMU::HostRead<u8>(const Core::CPUThreadGuard& guard, const u32 address);
 template u16 MMU::HostRead<u16>(const Core::CPUThreadGuard& guard, const u32 address);
@@ -779,7 +779,7 @@ void MMU::HostWrite(const Core::CPUThreadGuard& guard, const Common::MakeAtLeast
                     const u32 address)
 {
   auto& mmu = guard.GetSystem().GetMMU();
-  mmu.WriteToHardware<XCheckTLBFlag::NoException, TranslateCondition::Always>(address, var, sizeof(T));
+  mmu.WriteToHardware<XCheckTLBFlag::NoException>(address, var, sizeof(T));
 }
 template void MMU::HostWrite<u8>(const Core::CPUThreadGuard& guard, const u32 var,
                                  const u32 address);
@@ -791,8 +791,42 @@ template <>
 void MMU::HostWrite<u64>(const Core::CPUThreadGuard& guard, const u64 var, const u32 address)
 {
   auto& mmu = guard.GetSystem().GetMMU();
-  mmu.WriteToHardware<XCheckTLBFlag::NoException, TranslateCondition::Always>(address, static_cast<u32>(var >> 32), 4);
-  mmu.WriteToHardware<XCheckTLBFlag::NoException, TranslateCondition::Always>(address + sizeof(u32), static_cast<u32>(var), 4);
+  mmu.WriteToHardware<XCheckTLBFlag::NoException>(address, static_cast<u32>(var >> 32), 4);
+  mmu.WriteToHardware<XCheckTLBFlag::NoException>(address + sizeof(u32), static_cast<u32>(var), 4);
+}
+
+// Fork: for the scripting API, see MMU.h.
+template <std::unsigned_integral T>
+T MMU::HostReadTranslated(const Core::CPUThreadGuard& guard, const u32 address)
+{
+  auto& mmu = guard.GetSystem().GetMMU();
+  return mmu.ReadFromHardware<XCheckTLBFlag::NoException, T, TranslateCondition::Always>(address);
+}
+template u8 MMU::HostReadTranslated<u8>(const Core::CPUThreadGuard& guard, const u32 address);
+template u16 MMU::HostReadTranslated<u16>(const Core::CPUThreadGuard& guard, const u32 address);
+template u32 MMU::HostReadTranslated<u32>(const Core::CPUThreadGuard& guard, const u32 address);
+template u64 MMU::HostReadTranslated<u64>(const Core::CPUThreadGuard& guard, const u32 address);
+
+template <std::unsigned_integral T>
+void MMU::HostWriteTranslated(const Core::CPUThreadGuard& guard,
+                              const Common::MakeAtLeastU32<T> var, const u32 address)
+{
+  auto& mmu = guard.GetSystem().GetMMU();
+  mmu.WriteToHardware<XCheckTLBFlag::NoException, TranslateCondition::Always>(address, var,
+                                                                              sizeof(T));
+}
+template void MMU::HostWriteTranslated<u8>(const Core::CPUThreadGuard& guard, const u32 var,
+                                            const u32 address);
+template void MMU::HostWriteTranslated<u16>(const Core::CPUThreadGuard& guard, const u32 var,
+                                            const u32 address);
+template void MMU::HostWriteTranslated<u32>(const Core::CPUThreadGuard& guard, const u32 var,
+                                            const u32 address);
+template <>
+void MMU::HostWriteTranslated<u64>(const Core::CPUThreadGuard& guard, const u64 var,
+                                   const u32 address)
+{
+  HostWriteTranslated<u32>(guard, static_cast<u32>(var >> 32), address);
+  HostWriteTranslated<u32>(guard, static_cast<u32>(var), address + sizeof(u32));
 }
 
 template <std::unsigned_integral T>

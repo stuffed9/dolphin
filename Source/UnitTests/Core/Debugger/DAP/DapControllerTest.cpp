@@ -24,6 +24,7 @@
 #include "Common/FileUtil.h"
 #include "Common/ScopeGuard.h"
 #include "Common/SymbolDB.h"
+#include "Core/API/Memory.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Core.h"
 #include "Core/CoreTiming.h"
@@ -35,6 +36,7 @@
 #include "Core/PowerPC/BreakPoints.h"
 #include "Core/PowerPC/Expression.h"
 #include "Core/PowerPC/Gekko.h"
+#include "Core/PowerPC/MMU.h"
 #include "Core/PowerPC/PPCSymbolDB.h"
 #include "Core/PowerPC/PowerPC.h"
 #include "Core/System.h"
@@ -425,6 +427,35 @@ TEST_F(DapControllerTest, ReadMemoryRoundTripsRam)
 
   ASSERT_EQ(read.size(), payload.size());
   EXPECT_TRUE(std::equal(payload.begin(), payload.end(), read.begin()));
+}
+
+// Fork: the scripting API translates addresses even while MSR.DR is off, unlike the debugger.
+TEST_F(DapControllerTest, ScriptingMemoryTranslatesWithDataTranslationOff)
+{
+  auto& ppc_state = System().GetPPCState();
+  auto& mmu = System().GetMMU();
+  const u32 old_upper = ppc_state.spr[SPR_DBAT0U];
+  const u32 old_lower = ppc_state.spr[SPR_DBAT0L];
+  Common::ScopeGuard restore_bat([&] {
+    ppc_state.spr[SPR_DBAT0U] = old_upper;
+    ppc_state.spr[SPR_DBAT0L] = old_lower;
+    mmu.DBATUpdated();
+  });
+  // The usual cached mapping of MEM1 at 0x80000000.
+  ppc_state.spr[SPR_DBAT0U] = 0x80001fff;
+  ppc_state.spr[SPR_DBAT0L] = 0x00000002;
+  mmu.DBATUpdated();
+  ASSERT_FALSE(ppc_state.msr.DR);
+
+  constexpr u32 virtual_address = 0x80000000 | TEST_ADDRESS;
+  API::Memory::Write_U32(virtual_address, 0x12345678);
+  EXPECT_EQ(System().GetMemory().Read_U32(TEST_ADDRESS), 0x12345678u);
+  EXPECT_EQ(API::Memory::Read_U32(virtual_address), 0x12345678u);
+
+  API::Memory::Write_U64(virtual_address, 0x1122334455667788);
+  EXPECT_EQ(System().GetMemory().Read_U64(TEST_ADDRESS), 0x1122334455667788u);
+  API::Memory::Write_F32(virtual_address, 1.5f);
+  EXPECT_EQ(API::Memory::Read_F32(virtual_address), 1.5f);
 }
 
 TEST_F(DapControllerTest, ReadMemoryInvalidAddressReturnsEmpty)

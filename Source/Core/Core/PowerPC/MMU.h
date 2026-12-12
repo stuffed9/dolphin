@@ -147,6 +147,19 @@ public:
     return std::bit_cast<T>(result);
   }
 
+  // Fork: like HostRead, but always translates the address, even if MSR.DR is off. For the scripting
+  // API, so that scripts can use virtual addresses at any time. The other Host functions follow
+  // MSR.DR, like HostIsRAMAddress does.
+  template <std::unsigned_integral T>
+  static T HostReadTranslated(const Core::CPUThreadGuard& guard, u32 address);
+  template <typename T>
+  requires(!std::unsigned_integral<T>)
+  static T HostReadTranslated(const Core::CPUThreadGuard& guard, const u32 address)
+  {
+    using U = Common::MakeUnsignedSameSize<T>;
+    return std::bit_cast<T>(HostReadTranslated<U>(guard, address));
+  }
+
   static u32 HostRead_Instruction(const Core::CPUThreadGuard& guard, u32 address);
   static std::string HostGetString(const Core::CPUThreadGuard& guard, u32 address, size_t size = 0);
   static std::u16string HostGetU16String(const Core::CPUThreadGuard& guard, u32 address,
@@ -190,6 +203,18 @@ public:
     using U = Common::MakeUnsignedSameSize<T>;
     U cast_var = std::bit_cast<U>(var);
     return HostWrite<U>(guard, cast_var, address);
+  }
+
+  // Fork: like HostWrite, but always translates the address. See HostReadTranslated.
+  template <std::unsigned_integral T>
+  static void HostWriteTranslated(const Core::CPUThreadGuard& guard, Common::MakeAtLeastU32<T> var,
+                                  u32 address);
+  template <typename T>
+  static void HostWriteTranslated(const Core::CPUThreadGuard& guard, T var, u32 address)
+      requires(!std::unsigned_integral<T>)
+  {
+    using U = Common::MakeUnsignedSameSize<T>;
+    return HostWriteTranslated<U>(guard, std::bit_cast<U>(var), address);
   }
 
   // Try to a write a value to memory at the given address in the given memory space.
@@ -278,7 +303,7 @@ private:
     PAGE_FAULT,
   };
 
-  // Fork: host (scripting) accesses always translate, regardless of MSR.DR.
+  // Fork: scripting accesses always translate, regardless of MSR.DR.
   enum class TranslateCondition
   {
     Always,
