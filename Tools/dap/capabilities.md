@@ -108,7 +108,9 @@ receives a `continued` event.
 
 When the field is **omitted** from the request, the session falls back to the
 `Dolphin.General.DAPStopOnEntry` config (default `true`, set at dolphin launch
-via `-C Dolphin.General.DAPStopOnEntry=false`). This lets you configure the
+via `-C Dolphin.General.DAPStopOnEntry=false`). With `false`, the game also runs
+from boot without waiting for a client, and attaching leaves it as it is, running
+or paused by the user. This lets you configure the
 default once at startup without the client having to pass it on every
 `launch`. An explicit `stopOnEntry: true`/`false` on the request overrides the
 config for that session.

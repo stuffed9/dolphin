@@ -394,9 +394,10 @@ static void CpuThread(Core::System& system, const std::optional<std::string>& sa
           // debugger_enabled=true unconditionally would force
           // CPUSetInitialExecutionState below to pause the core with no DAP
           // server to ever resume it, hanging emulation on a bad config.
+          // With DAPStopOnEntry=false the game runs right away instead of waiting for a client.
           DAP::InitLocal(dap_socket.data());
           if (DAP::IsActive())
-            debugger_enabled = true;
+            debugger_enabled = Config::Get(Config::MAIN_DAP_STOP_ON_ENTRY);
         }
         else
 #endif
@@ -406,7 +407,7 @@ static void CpuThread(Core::System& system, const std::optional<std::string>& sa
           {
             DAP::Init(dap_port);
             if (DAP::IsActive())
-              debugger_enabled = true;
+              debugger_enabled = Config::Get(Config::MAIN_DAP_STOP_ON_ENTRY);
           }
         }
       }

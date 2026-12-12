@@ -541,18 +541,7 @@ private:
       // they're paused or running. Without this, the second session's
       // client would hang waiting for a stopped/continued that already
       // happened. Bugbot #69.
-      if (m_system.GetCPU().GetState() == CPU::State::Running)
-      {
-        picojson::object body;
-        body.emplace("threadId", 1.0);
-        body.emplace("allThreadsContinued", true);
-        QueueEvent("continued", std::move(body));
-      }
-      else
-      {
-        SendStoppedEvent(m_launch_kind == "attach" ? "attach" : "entry");
-      }
-      FlushEvents();
+      ReportCurrentRunState();
       return;
     }
     if (m_stop_on_entry)
@@ -566,13 +555,35 @@ private:
       m_controller.PauseWithoutEvent();
       m_controller.PublishEntryStop();
     }
-    else
+    else if (Config::Get(Config::MAIN_DAP_STOP_ON_ENTRY))
     {
-      // Core starts paused while a debugger is attached (see
-      // CPUSetInitialExecutionState in Core.cpp); resume it so the game runs
-      // immediately. The shared execution service queues the resulting event.
+      // With DAPStopOnEntry=true the core starts paused (see CpuThread in
+      // Core.cpp); resume it so the game runs immediately. The shared
+      // execution service queues the resulting event.
       ContinueCore();
     }
+    else
+    {
+      // The game has been running since boot. If it is paused now, the user
+      // paused it, so leave it alone.
+      ReportCurrentRunState();
+    }
+  }
+
+  void ReportCurrentRunState()
+  {
+    if (m_system.GetCPU().GetState() == CPU::State::Running)
+    {
+      picojson::object body;
+      body.emplace("threadId", 1.0);
+      body.emplace("allThreadsContinued", true);
+      QueueEvent("continued", std::move(body));
+    }
+    else
+    {
+      SendStoppedEvent(m_launch_kind == "attach" ? "attach" : "entry");
+    }
+    FlushEvents();
   }
 
   void ContinueCore()

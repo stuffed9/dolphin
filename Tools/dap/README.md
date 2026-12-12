@@ -142,7 +142,7 @@ DAPPort = 5678
 # DAPSocket = /tmp/dolphin-dap.sock
 ```
 
-To let the game run immediately instead of pausing when the debugger connects, add:
+To let the game run from boot instead of staying paused until the debugger connects, add:
 
 ```bash
 -C Dolphin.General.DAPStopOnEntry=false
