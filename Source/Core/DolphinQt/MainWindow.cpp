@@ -239,9 +239,13 @@ MainWindow::MainWindow(Core::System& system, std::unique_ptr<BootParameters> boo
   QSettings& settings = Settings::GetQSettings();
   restoreState(settings.value(QStringLiteral("mainwindow/state")).toByteArray());
   restoreGeometry(settings.value(QStringLiteral("mainwindow/geometry")).toByteArray());
+  const bool start_minimized = Config::Get(Config::MAIN_START_MINIMIZED);
   if (!Settings::Instance().IsBatchModeEnabled())
   {
-    show();
+    if (start_minimized)
+      showMinimized();
+    else
+      show();
   }
 
   InitControllers();
@@ -332,7 +336,10 @@ MainWindow::MainWindow(Core::System& system, std::unique_ptr<BootParameters> boo
 
   if (m_pending_boot != nullptr)
   {
+    // Only the game given on the command line starts minimized, not ones started later by hand.
+    m_show_render_widget_minimized = start_minimized;
     StartGame(std::move(m_pending_boot));
+    m_show_render_widget_minimized = false;
     m_pending_boot.reset();
   }
 
@@ -1339,8 +1346,16 @@ void MainWindow::ShowRenderWidget()
     // Otherwise, just show it.
     m_rendering_to_main = false;
 
-    m_render_widget->showNormal();
-    m_render_widget->restoreGeometry(m_render_widget_geometry);
+    if (m_show_render_widget_minimized)
+    {
+      m_render_widget->restoreGeometry(m_render_widget_geometry);
+      m_render_widget->showMinimized();
+    }
+    else
+    {
+      m_render_widget->showNormal();
+      m_render_widget->restoreGeometry(m_render_widget_geometry);
+    }
   }
 }
 

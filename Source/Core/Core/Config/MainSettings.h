@@ -275,6 +275,8 @@ extern const Info<bool> MAIN_SHOW_ACTIVE_TITLE;
 extern const Info<bool> MAIN_USE_BUILT_IN_TITLE_DATABASE;
 extern const Info<std::string> MAIN_THEME_NAME;
 extern const Info<bool> MAIN_PAUSE_ON_FOCUS_LOST;
+// Start with the main window minimized, and the first game window too, without taking focus.
+extern const Info<bool> MAIN_START_MINIMIZED;
 extern const Info<bool> MAIN_ENABLE_DEBUGGING;
 
 // Main.Analytics

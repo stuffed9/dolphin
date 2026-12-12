@@ -246,6 +246,7 @@ private:
   GameList* m_game_list;
   GameCount* m_game_count;
   RenderWidget* m_render_widget = nullptr;
+  bool m_show_render_widget_minimized = false;
   bool m_rendering_to_main;
   bool m_stop_confirm_showing = false;
   bool m_stop_requested = false;
